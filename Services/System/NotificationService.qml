@@ -116,6 +116,32 @@ Singleton {
     }
   }
 
+  // Hide visible popups when focus moves into a suppressed context
+  Connections {
+    target: CompositorService
+    function onWorkspaceChanged() {
+      Qt.callLater(root.hideSuppressedPopups);
+    }
+    function onActiveWindowChanged() {
+      Qt.callLater(root.hideSuppressedPopups);
+    }
+  }
+
+  Connections {
+    target: ToplevelManager
+    function onActiveToplevelChanged() {
+      Qt.callLater(root.hideSuppressedPopups);
+    }
+  }
+
+  Connections {
+    target: ToplevelManager.activeToplevel
+    ignoreUnknownSignals: true
+    function onFullscreenChanged() {
+      Qt.callLater(root.hideSuppressedPopups);
+    }
+  }
+
   Connections {
     target: Settings
     function onSettingsLoaded() {
@@ -153,6 +179,9 @@ Singleton {
     if (root.doNotDisturb || PowerProfileService.noctaliaPerformanceMode)
       return;
 
+    if (isPopupSuppressed(data.urgency))
+      return;
+
     // Check if this is a replacement notification
     const existingInternalId = quickshellIdToInternalId[quickshellId];
     if (existingInternalId && popupState[existingInternalId]) {
@@ -170,6 +199,54 @@ Singleton {
     addPopup(quickshellId, notification, data);
     if (ruleAction !== "mute")
       playNotificationSound(data.urgency, data.appName);
+  }
+
+  // Focus-context suppression (notifications.suppress settings)
+  function parseList(str) {
+    return (str || "").split(",").map(x => x.trim().toLowerCase()).filter(x => x !== "");
+  }
+
+  function isPopupSuppressed(urgency) {
+    const cfg = Settings.data.notifications.suppress;
+    if (!cfg)
+      return false;
+    if (cfg.allowCritical && urgency === 2)
+      return false;
+
+    const wsList = parseList(cfg.workspaces);
+    if (wsList.length > 0) {
+      const ws = CompositorService.getCurrentWorkspace();
+      if (ws && (wsList.includes(String(ws.name).toLowerCase()) || wsList.includes(String(ws.idx))))
+        return true;
+    }
+
+    const active = ToplevelManager.activeToplevel;
+    if (!active)
+      return false;
+
+    if (cfg.fullscreen && active.fullscreen)
+      return true;
+
+    const appList = parseList(cfg.apps);
+    if (appList.length > 0) {
+      const appId = (active.appId || "").toLowerCase();
+      if (appId && appList.some(p => p.endsWith("*") ? appId.startsWith(p.slice(0, -1)) : appId === p))
+        return true;
+    }
+    return false;
+  }
+
+  function hideSuppressedPopups() {
+    if (popupModel.count === 0)
+      return;
+    const ids = [];
+    for (let i = 0; i < popupModel.count; i++) {
+      const p = popupModel.get(i);
+      if (isPopupSuppressed(p.urgency))
+        ids.push(p.id);
+    }
+    // Same path as timeout expiry: animate out, data kept for history
+    ids.forEach(id => root.animateAndRemove(id));
   }
 
   function playNotificationSound(urgency, appName) {

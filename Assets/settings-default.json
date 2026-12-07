@@ -465,6 +465,12 @@
       "lowSoundFile": "",
       "excludedApps": "discord,firefox,chrome,chromium,edge"
     },
+    "suppress": {
+      "workspaces": "",
+      "apps": "",
+      "fullscreen": false,
+      "allowCritical": true
+    },
     "enableMediaToast": false,
     "enableKeyboardLayoutToast": true,
     "enableBatteryToast": true

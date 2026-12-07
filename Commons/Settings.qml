@@ -695,6 +695,13 @@ Singleton {
         property string lowSoundFile: ""
         property string excludedApps: "discord,firefox,chrome,chromium,edge"
       }
+      // Hide popups (still saved to history) by focus context
+      property JsonObject suppress: JsonObject {
+        property string workspaces: "" // comma list of workspace names/numbers
+        property string apps: "" // comma list of focused app_id/class; trailing * = prefix match
+        property bool fullscreen: false // when focused window is fullscreen
+        property bool allowCritical: true // critical urgency always shows
+      }
       property bool enableMediaToast: false
       property bool enableKeyboardLayoutToast: true
       property bool enableBatteryToast: true
