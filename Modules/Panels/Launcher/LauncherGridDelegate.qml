@@ -265,8 +265,12 @@ Item {
                    launcher.selectedIndex = gridEntryContainer.index;
                    launcher.activate();
                    mouse.accepted = true;
+                 } else if (mouse.button === Qt.RightButton) {
+                   launcher.selectedIndex = gridEntryContainer.index;
+                   launcher.openContextMenu(modelData, mouseArea, mouse.x, mouse.y);
+                   mouse.accepted = true;
                  }
                }
-    acceptedButtons: Qt.LeftButton
+    acceptedButtons: Qt.LeftButton | Qt.RightButton
   }
 }

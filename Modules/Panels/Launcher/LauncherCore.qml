@@ -602,6 +602,65 @@ Rectangle {
     }
   }
 
+  // ==================== Context Menu ====================
+
+  // Right-click menu, filled by the provider's getContextMenuActions(item)
+  function openContextMenu(item, anchor, x, y) {
+    const provider = item ? (item.provider || currentProvider) : null;
+    const actions = provider && provider.getContextMenuActions ? provider.getContextMenuActions(item) : [];
+    if (actions.length === 0)
+      return;
+    contextMenu.actions = actions;
+    contextMenu.openAtItem(anchor, x, y);
+  }
+
+  // Lets providers ask for a file. The callback receives the chosen path.
+  function pickFile(title, folder, nameFilters, callback) {
+    const picker = filePickerComponent.createObject(root, {
+                                                      "title": title,
+                                                      "initialPath": folder,
+                                                      "nameFilters": nameFilters
+                                                    });
+    picker.accepted.connect(paths => {
+                              if (paths.length > 0)
+                                callback(paths[0]);
+                            });
+    picker.closed.connect(() => {
+                            picker.destroy();
+                            root.focusSearch();
+                          });
+    picker.openFilePicker();
+  }
+
+  function focusSearch() {
+    if (searchInput.inputItem)
+      searchInput.inputItem.forceActiveFocus();
+  }
+
+  NContextMenu {
+    id: contextMenu
+    property var actions: []
+    parent: Overlay.overlay
+    width: Math.round(200 * Style.uiScaleRatio)
+    model: actions.map((a, i) => ({
+                                    "label": a.label,
+                                    "icon": a.icon,
+                                    "action": String(i)
+                                  }))
+    onTriggered: action => {
+                   const chosen = actions[parseInt(action)];
+                   // Let the menu close first so it does not steal focus from what opens next
+                   if (chosen)
+                     Qt.callLater(chosen.action);
+                 }
+    onClosed: root.focusSearch()
+  }
+
+  Component {
+    id: filePickerComponent
+    NFilePicker {}
+  }
+
   // ==================== UI Content ====================
 
   opacity: resultsReady ? 1.0 : 0.0

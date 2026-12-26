@@ -1,8 +1,10 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import qs.Commons
 import qs.Services.Compositor
 import qs.Services.System
+import qs.Services.UI
 
 Item {
   id: root
@@ -83,6 +85,12 @@ Item {
     function onValuesChanged() {
       Logger.d("ApplicationsProvider", "Desktop entries changed, reloading applications");
       loadApplications();
+      // Show changes (e.g. a new icon) right away, keeping the selection
+      if (launcher && launcher.isOpen) {
+        const index = launcher.selectedIndex;
+        launcher.updateResults();
+        launcher.selectedIndex = Math.max(0, Math.min(index, launcher.results.length - 1));
+      }
     }
   }
 
@@ -608,6 +616,48 @@ Item {
             }
           }
         ];
+  }
+
+  // Right-click menu entries for launcher delegates
+  function getContextMenuActions(item) {
+    if (!item || !item.appId)
+      return [];
+    const pinned = isAppPinned({
+                                 "id": item.appId
+                               });
+    return [
+          {
+            "label": pinned ? I18n.tr("common.unpin") : I18n.tr("common.pin"),
+            "icon": pinned ? "unpin" : "pin",
+            "action": () => togglePin(item.appId)
+          },
+          {
+            "label": I18n.tr("launcher.change-icon"),
+            "icon": "photo",
+            "action": () => changeIcon(item)
+          }
+        ];
+  }
+
+  function changeIcon(item) {
+    const dataHome = Quickshell.env("XDG_DATA_HOME") || (Quickshell.env("HOME") + "/.local/share");
+    launcher.pickFile(I18n.tr("launcher.change-icon-title", {
+                                "name": item.name
+                              }), dataHome + "/icons", ["*.svg", "*.png", "*.xpm", "*.jpg", "*.jpeg", "*.webp"], path => {
+                        setIconProcess.exec(["python3", Quickshell.shellDir + "/Scripts/python/src/launcher/set-desktop-icon.py", item.appId, path]);
+                      });
+  }
+
+  // Writes the icon to the desktop file; the entries reload on their own after that
+  Process {
+    id: setIconProcess
+    stderr: StdioCollector {}
+    onExited: exitCode => {
+                if (exitCode !== 0) {
+                  Logger.e("ApplicationsProvider", "Changing icon failed:", stderr.text);
+                  ToastService.showError(I18n.tr("launcher.change-icon"), stderr.text.trim());
+                }
+              }
   }
 
   function togglePin(appId) {

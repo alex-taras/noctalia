@@ -596,6 +596,8 @@
     "visible": "Always visible"
   },
   "launcher": {
+    "change-icon": "Change Icon...",
+    "change-icon-title": "Choose an icon for {name}",
     "categories": {
       "all": "All",
       "audiovideo": "Audio & Video",

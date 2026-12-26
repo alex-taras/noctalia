@@ -287,8 +287,12 @@ NBox {
                    launcher.selectedIndex = entry.index;
                    launcher.activate();
                    mouse.accepted = true;
+                 } else if (mouse.button === Qt.RightButton) {
+                   launcher.selectedIndex = entry.index;
+                   launcher.openContextMenu(modelData, mouseArea, mouse.x, mouse.y);
+                   mouse.accepted = true;
                  }
                }
-    acceptedButtons: Qt.LeftButton
+    acceptedButtons: Qt.LeftButton | Qt.RightButton
   }
 }
